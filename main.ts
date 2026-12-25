@@ -14,6 +14,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { buildDossier } from "./vendor/makefun-game.ts";
 
 const sourceDir: string = dirname(fileURLToPath(import.meta.url));
 const outputDir: string = process.env.OUTPUT_DIR ?? "/output";
@@ -56,47 +57,7 @@ function main(): void {
     ? copyTree(screenshotsSource, screenshotsOut)
     : [];
 
-  const dossier = {
-    title: "BotArena — a replayable duel arena for autonomous bots",
-    summary:
-      "Two bots bid hidden integers on 30 delivery orders (size 1-5, ceiling 8-28, " +
-      "24 starting capacity, cost 3/unit). Lowest valid bid wins; ties go to seat A. " +
-      "The same order sequence is replayed with seats swapped. Same seed + same bots " +
-      "always produce the identical duel log and short FNV-1a hash.",
-    howToOpen:
-      "Open game/index.html in desktop Chrome. No server, no build step, no network. " +
-      "Views: #arena #replay #leaderboard #compare #dev. " +
-      "Reproducible states via ?seed=42&step=16 (also accepted after the hash).",
-    views: ["arena", "replay", "leaderboard", "compare", "dev"],
-    bots: ["Sprint v1", "Marge v1", "Taktik v1", "Taktik v2", "Zufall-fix v1"],
-    rules: {
-      ordersPerLeg: 30,
-      legs: 2,
-      seatsSwappedInSecondLeg: true,
-      orderSizeRange: [1, 5],
-      priceCeilingRange: [8, 28],
-      startCapacity: 24,
-      costPerUnit: 3,
-      tiePriority: "seat A",
-      scoring: "winner earns bid - cost; higher combined total wins, equal is a draw",
-    },
-    determinism:
-      "Seeded mulberry32 order generation; per-decision seeded random for bots; " +
-      "FNV-1a 32-bit short hash of the canonical duel log, shown in Replay and " +
-      "verified on JSON import. Covered by test.mjs (node test.mjs).",
-    files: gameFiles.map((path) => ({
-      path: path.slice(outputDir.length + 1),
-      bytes: statSync(path).size,
-      sha256: sha256(path),
-    })),
-    screenshots: screenshotFiles.map((path) => path.slice(outputDir.length + 1)),
-    license: "MIT",
-    aiAssistance:
-      "Built with AI assistance (code, bots, UI and tests drafted by an AI assistant " +
-      "and verified by running the included deterministic test suite).",
-  };
-
-  writeFileSync(join(outputDir, "dossier.json"), JSON.stringify(dossier, null, 2) + "\n");
+  writeFileSync(join(outputDir, "dossier.json"), buildDossier(outputDir, {text_max_bytes:163840,screenshots:{max:4,max_bytes:262144},game_max_files:993,game_max_bytes:50331648,game_path_max_bytes:1000}));
   console.log(`BotArena written to ${outputDir}:`);
   for (const file of [...gameFiles, ...screenshotFiles, join(outputDir, "dossier.json")]) {
     console.log("  " + file);
